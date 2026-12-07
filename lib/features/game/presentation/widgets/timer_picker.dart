@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/constants/app_icons.dart";
 import "../../../../core/extensions/index.dart" show BuildContextExtensions;
@@ -21,14 +21,16 @@ class _TimerPreset {
   }
 }
 
+enum _TimerKind { bullet, blitz, rapid }
+
 class _TimerCategory {
   const _TimerCategory({
-    required this.label,
+    required this.kind,
     required this.icon,
     required this.presets,
   });
 
-  final String label;
+  final _TimerKind kind;
   final IconData icon;
   final List<_TimerPreset> presets;
 }
@@ -52,12 +54,12 @@ class TimerPicker extends StatelessWidget {
 
   static const _categories = [
     _TimerCategory(
-      label: "Bullet",
+      kind: _TimerKind.bullet,
       icon: AppIcons.bullet,
       presets: [_TimerPreset(60, 0), _TimerPreset(60, 1), _TimerPreset(120, 1)],
     ),
     _TimerCategory(
-      label: "Blitz",
+      kind: _TimerKind.blitz,
       icon: AppIcons.zap,
       presets: [
         _TimerPreset(180, 0),
@@ -66,7 +68,7 @@ class TimerPicker extends StatelessWidget {
       ],
     ),
     _TimerCategory(
-      label: "Rapide",
+      kind: _TimerKind.rapid,
       icon: AppIcons.timer,
       presets: [
         _TimerPreset(600, 0),
@@ -102,7 +104,11 @@ class TimerPicker extends StatelessWidget {
             children: [
               Icon(cat.icon, size: 16, color: cs.onSurface),
               Text(
-                cat.label,
+                switch (cat.kind) {
+                  _TimerKind.bullet => l10n.timerCategoryBullet,
+                  _TimerKind.blitz => l10n.timerCategoryBlitz,
+                  _TimerKind.rapid => l10n.timerCategoryRapid,
+                },
                 style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
             ],

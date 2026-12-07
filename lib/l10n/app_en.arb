@@ -835,6 +835,8 @@
   "@gameOptionsMoveHints": { "description": "Toggle to show / hide legal move highlights on the board" },
   "gameOptionsLastAiMove": "Last AI move",
   "@gameOptionsLastAiMove": { "description": "Toggle to show / hide the last AI move highlight on the board" },
+  "gameOptionsLastOpponentMove": "Last opponent move",
+  "@gameOptionsLastOpponentMove": { "description": "Toggle to show / hide the last online opponent's move highlight" },
 
   "@__sectionLocal2P": {
     "description": "━━━━ LOCAL 2-PLAYER MODE ━━━━"
@@ -869,8 +871,14 @@
   "@homeGreetingSubtitle": { "description": "Subtitle of the home greeting" },
   "homeGuestUsername": "Guest",
   "@homeGuestUsername": { "description": "Name shown when the user is in guest mode" },
-  "homeStatStreak": "Streak",
-  "@homeStatStreak": { "description": "Consecutive-days streak stat label" },
+  "homeStatGames": "Games",
+  "@homeStatGames": { "description": "Games played stat label" },
+  "timerCategoryBullet": "Bullet",
+  "@timerCategoryBullet": { "description": "Fastest time-control category (2 min or less)" },
+  "timerCategoryBlitz": "Blitz",
+  "@timerCategoryBlitz": { "description": "Mid time-control category (3-5 min)" },
+  "timerCategoryRapid": "Rapid",
+  "@timerCategoryRapid": { "description": "Slow time-control category (10 min and up)" },
   "homeStatRating": "ELO",
   "@homeStatRating": { "description": "ELO rating stat label" },
   "homeStatRank": "Rank",
@@ -954,6 +962,11 @@
   "@onlineLobbyResumeSubtitleWhite": { "description": "Subtitle indicating the player is white" },
   "onlineLobbyResumeSubtitleBlack": "You're playing black",
   "@onlineLobbyResumeSubtitleBlack": { "description": "Subtitle indicating the player is black" },
+  "onlineLobbyUnavailableTitle": "Online play unavailable",
+  "@onlineLobbyUnavailableTitle": { "description": "Title shown in lobby when Supabase is unreachable at boot" },
+  "onlineLobbyUnavailableMessage": "The server is currently unreachable. Online features will be available once the connection is restored.",
+  "@onlineLobbyUnavailableMessage": { "description": "Body text shown in lobby when Supabase is unreachable at boot" },
+
 
   "onlineInviteTitle": "Create an invite",
   "@onlineInviteTitle": { "description": "Title of the create-invite screen" },
@@ -971,6 +984,16 @@
   "@onlineInviteCopyCta": { "description": "Button to copy the invite code" },
   "onlineInviteCopied": "Code copied!",
   "@onlineInviteCopied": { "description": "Confirmation shown after copying the code" },
+  "onlineInviteShareCta": "Share link",
+  "@onlineInviteShareCta": { "description": "Button to share the invite link via an external app (WhatsApp, SMS…)" },
+  "onlineInviteShareMessage": "Join me on MagiCarré! Code: {code}\n{link}",
+  "@onlineInviteShareMessage": {
+    "description": "Message sent via external sharing, contains the code and the invite link",
+    "placeholders": {
+      "code": { "type": "String", "example": "AB12CD" },
+      "link": { "type": "String", "example": "magicarre://lobby/join/AB12CD" }
+    }
+  },
   "onlineInviteWaiting": "Waiting for an opponent…",
   "@onlineInviteWaiting": { "description": "Message shown while waiting for someone to join the invite" },
 
@@ -990,5 +1013,14 @@
   "onlineGameResignConfirmMessage": "You will lose this match.",
   "@onlineGameResignConfirmMessage": { "description": "Message of the resign confirmation" },
   "onlineGameBackToLobbyCta": "Back to lobby",
-  "@onlineGameBackToLobbyCta": { "description": "Button to return to the lobby after an online match ends" }
+  "@onlineGameBackToLobbyCta": { "description": "Button to return to the lobby after an online match ends" },
+
+  "onlineGameOverWinTitle": "Victory!",
+  "@onlineGameOverWinTitle": { "description": "Online game-over title — the viewing player won" },
+  "onlineGameOverWinMessage": "You won this match.",
+  "@onlineGameOverWinMessage": { "description": "Online game-over message — the viewing player won" },
+  "onlineGameOverLossTitle": "Defeat",
+  "@onlineGameOverLossTitle": { "description": "Online game-over title — the viewing player lost" },
+  "onlineGameOverLossMessage": "You lost this match.",
+  "@onlineGameOverLossMessage": { "description": "Online game-over message — the viewing player lost" }
 }

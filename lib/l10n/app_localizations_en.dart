@@ -808,6 +808,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gameOptionsLastAiMove => 'Last AI move';
 
   @override
+  String get gameOptionsLastOpponentMove => 'Last opponent move';
+
+  @override
   String get gameLobbyModeLocal2p => '2 Players';
 
   @override
@@ -842,7 +845,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeGuestUsername => 'Guest';
 
   @override
-  String get homeStatStreak => 'Streak';
+  String get homeStatGames => 'Games';
+
+  @override
+  String get timerCategoryBullet => 'Bullet';
+
+  @override
+  String get timerCategoryBlitz => 'Blitz';
+
+  @override
+  String get timerCategoryRapid => 'Rapid';
 
   @override
   String get homeStatRating => 'ELO';
@@ -964,6 +976,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineLobbyResumeSubtitleBlack => 'You\'re playing black';
 
   @override
+  String get onlineLobbyUnavailableTitle => 'Online play unavailable';
+
+  @override
+  String get onlineLobbyUnavailableMessage =>
+      'The server is currently unreachable. Online features will be available once the connection is restored.';
+
+  @override
   String get onlineInviteTitle => 'Create an invite';
 
   @override
@@ -986,6 +1005,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineInviteCopied => 'Code copied!';
+
+  @override
+  String get onlineInviteShareCta => 'Share link';
+
+  @override
+  String onlineInviteShareMessage(String code, String link) {
+    return 'Join me on MagiCarré! Code: $code\n$link';
+  }
 
   @override
   String get onlineInviteWaiting => 'Waiting for an opponent…';
@@ -1013,4 +1040,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineGameBackToLobbyCta => 'Back to lobby';
+
+  @override
+  String get onlineGameOverWinTitle => 'Victory!';
+
+  @override
+  String get onlineGameOverWinMessage => 'You won this match.';
+
+  @override
+  String get onlineGameOverLossTitle => 'Defeat';
+
+  @override
+  String get onlineGameOverLossMessage => 'You lost this match.';
 }

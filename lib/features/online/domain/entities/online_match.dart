@@ -81,4 +81,30 @@ class OnlineMatch {
     if (userId == blackPlayerId) return whitePlayerId;
     return null;
   }
+
+  /// Copie cette partie en remplaçant l'état de jeu et le joueur courant —
+  /// utilisé pour l'affichage optimiste d'un coup avant confirmation
+  /// serveur.
+  OnlineMatch copyWith({GameState? gameState, PlayerColor? currentPlayer}) {
+    return OnlineMatch(
+      id: id,
+      status: status,
+      rated: rated,
+      creatorId: creatorId,
+      timerBaseSeconds: timerBaseSeconds,
+      timerIncrementSeconds: timerIncrementSeconds,
+      whiteRecorded: whiteRecorded,
+      blackRecorded: blackRecorded,
+      inviteCode: inviteCode,
+      whitePlayerId: whitePlayerId,
+      blackPlayerId: blackPlayerId,
+      gameState: gameState ?? this.gameState,
+      currentPlayer: currentPlayer ?? this.currentPlayer,
+      whiteTimeRemainingMs: whiteTimeRemainingMs,
+      blackTimeRemainingMs: blackTimeRemainingMs,
+      turnStartedAt: turnStartedAt,
+      result: result,
+      endReason: endReason,
+    );
+  }
 }

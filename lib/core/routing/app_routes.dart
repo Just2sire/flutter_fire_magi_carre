@@ -19,9 +19,6 @@ class AppRoutes {
   static const String profile = "/profile";
 
   // ─── Partie — flow principal ──────────────
-  static const String game = "/game/:gameId";
-  static const String gameResult = "/game/:gameId/result";
-
   // ─── Partie locale — solo vs IA ───────────
   static const String gameLobby = "/game/lobby";
   static const String gameLocal = "/game/local";
@@ -35,23 +32,26 @@ class AppRoutes {
 
   // ─── Apprendre — règles & tutoriels ───────
   static const String learn = "/learn";
-  static const String learnChapter = "/learn/:chapterId";
 
   // ─── Profil — sous-écrans ─────────────────
   static const String profileSetup = "/profile/setup";
   static const String profileEdit = "/profile/edit";
   static const String profileChangePassword = "/profile/change-password";
   static const String profileHistory = "/profile/history";
-  static const String friendProfile = "/profile/friends/:userId";
 
   // ─── Paramètres ───────────────────────────
   static const String settings = "/settings";
 
+  // ─── Deep links (partage externe) ─────────
+  /// Schéma custom déclaré dans AndroidManifest.xml — aussi utilisé par les
+  /// redirections OAuth Supabase (`magicarre://auth/...`).
+  static const String deepLinkScheme = "magicarre";
+
+  /// Lien d'invitation partageable — reconnu par DeepLinkService.
+  static String inviteDeepLink(String inviteCode) =>
+      "$deepLinkScheme://lobby/join/$inviteCode";
+
   // ─── Helpers de construction ───────────────
-  static String gamePath(String gameId) => "/game/$gameId";
   static String gameOnlinePath(String matchId) => "/game/online/$matchId";
-  static String gameResultPath(String gameId) => "/game/$gameId/result";
   static String lobbyJoinPath(String inviteCode) => "/lobby/join/$inviteCode";
-  static String learnChapterPath(String chapterId) => "/learn/$chapterId";
-  static String friendProfilePath(String userId) => "/profile/friends/$userId";
 }

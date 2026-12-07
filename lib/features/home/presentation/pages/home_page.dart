@@ -1,5 +1,5 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/constants/app_icons.dart";
 import "../../../../core/extensions/build_context_extensions.dart";
@@ -211,9 +211,10 @@ class _StatsStrip extends ConsumerWidget {
           child: _StatCard(
             icon: AppIcons.zap,
             iconColor: AppColors.primary,
-            // iconColor: const Color(0xFFF59E0B),
-            value: l10n.homeStatPlaceholder,
-            label: l10n.homeStatStreak,
+            value: profile != null
+                ? profile!.totalGames.toString()
+                : l10n.homeStatPlaceholder,
+            label: l10n.homeStatGames,
           ),
         ),
         Expanded(
@@ -526,7 +527,22 @@ class _LeaderboardPreview extends ConsumerWidget {
             children: entries.map((e) => _LeaderboardRow(entry: e)).toList(),
           ),
           loading: () => const _LeaderboardSkeleton(),
-          error: (_, _) => const SizedBox.shrink(),
+          error: (_, _) => Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.commonError,
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => ref.invalidate(topPlayersProvider(limit: 3)),
+                child: Text(l10n.commonRetry),
+              ),
+            ],
+          ),
         ),
       ],
     );

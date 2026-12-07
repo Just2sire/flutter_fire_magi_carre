@@ -39,26 +39,36 @@ class AppConfig {
     "GOOGLE_IOS_CLIENT_ID",
   );
 
+  /// Lecture sûre de `.env`.
+  ///
+  /// En release, le fichier `.env` n'est **pas** embarqué dans le binaire
+  /// (Flutter exclut les fichiers commençant par un point des assets) :
+  /// `dotenv.load()` échoue et `dotenv.env` lèverait `NotInitializedError`.
+  /// On renvoie donc `null` plutôt que de faire planter l'appelant — les
+  /// builds release doivent passer par `--dart-define-from-file`.
+  static String? _dotenvValue(String key) =>
+      dotenv.isInitialized ? dotenv.env[key] : null;
+
   static String get supabaseUrl => _dartDefineSupabaseUrl.isNotEmpty
       ? _dartDefineSupabaseUrl
-      : dotenv.env["SUPABASE_URL"]!;
+      : _dotenvValue("SUPABASE_URL") ?? "";
 
   static String get supabaseAnonKey => _dartDefineSupabaseAnonKey.isNotEmpty
       ? _dartDefineSupabaseAnonKey
-      : dotenv.env["SUPABASE_ANON_KEY"]!;
+      : _dotenvValue("SUPABASE_ANON_KEY") ?? "";
 
   /// Client OAuth Web — requis par Google Sign-In natif même sur Android
   /// (voir `serverClientId` dans `GoogleSignIn.initialize`).
   static String get googleWebClientId =>
       _dartDefineGoogleWebClientId.isNotEmpty
       ? _dartDefineGoogleWebClientId
-      : dotenv.env["GOOGLE_WEB_CLIENT_ID"] ?? "";
+      : _dotenvValue("GOOGLE_WEB_CLIENT_ID") ?? "";
 
   /// Client OAuth iOS — optionnel, uniquement nécessaire pour builder iOS.
   static String get googleIosClientId =>
       _dartDefineGoogleIosClientId.isNotEmpty
       ? _dartDefineGoogleIosClientId
-      : dotenv.env["GOOGLE_IOS_CLIENT_ID"] ?? "";
+      : _dotenvValue("GOOGLE_IOS_CLIENT_ID") ?? "";
 
   static void initialize({
     required Environment environment,

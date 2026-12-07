@@ -1,6 +1,6 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_router/go_router.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../features/auth/domain/entities/auth_state.dart";
 import "../../features/auth/presentation/providers/auth_providers.dart";
@@ -54,13 +54,6 @@ extension NavigationExtensions on BuildContext {
 
   // ─── Partie ───────────────────────────────
 
-  void goGame(String gameId) => go(AppRoutes.gamePath(gameId));
-  Future<T?> pushGame<T>(String gameId) => push<T>(AppRoutes.gamePath(gameId));
-
-  void goGameResult(String gameId) => go(AppRoutes.gameResultPath(gameId));
-  Future<T?> pushGameResult<T>(String gameId) =>
-      push<T>(AppRoutes.gameResultPath(gameId));
-
   void goGameLobby() => go(AppRoutes.gameLobby);
   Future<T?> pushGameLobby<T>() => push<T>(AppRoutes.gameLobby);
 
@@ -88,11 +81,6 @@ extension NavigationExtensions on BuildContext {
   void goLearn() => go(AppRoutes.learn);
   Future<T?> pushLearn<T>() => push<T>(AppRoutes.learn);
 
-  void goLearnChapter(String chapterId) =>
-      go(AppRoutes.learnChapterPath(chapterId));
-  Future<T?> pushLearnChapter<T>(String chapterId) =>
-      push<T>(AppRoutes.learnChapterPath(chapterId));
-
   // ─── Profil — sous-écrans ─────────────────
 
   void goProfileEdit() => go(AppRoutes.profileEdit);
@@ -104,11 +92,6 @@ extension NavigationExtensions on BuildContext {
 
   void goProfileHistory() => go(AppRoutes.profileHistory);
   Future<T?> pushProfileHistory<T>() => push<T>(AppRoutes.profileHistory);
-
-  void goFriendProfile(String userId) =>
-      go(AppRoutes.friendProfilePath(userId));
-  Future<T?> pushFriendProfile<T>(String userId) =>
-      push<T>(AppRoutes.friendProfilePath(userId));
 
   // ─── Paramètres ───────────────────────────
 

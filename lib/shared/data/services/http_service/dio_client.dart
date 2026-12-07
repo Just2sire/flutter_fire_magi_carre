@@ -27,6 +27,7 @@ class DioClient {
         baseUrl: "$supabaseUrl/rest/v1",
         connectTimeout: connectTimeout,
         receiveTimeout: receiveTimeout,
+        sendTimeout: receiveTimeout,
         headers: {"Content-Type": "application/json", "apikey": anonKey},
       ),
     );

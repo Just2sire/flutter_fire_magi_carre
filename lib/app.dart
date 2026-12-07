@@ -1,4 +1,5 @@
-import "package:flutter/material.dart";
+import "package:flutter_local_notifications/flutter_local_notifications.dart"
+    show NotificationAppLaunchDetails;
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_router/go_router.dart" show GoRouterHelper;
 import "package:magi_carre/l10n/app_localizations.dart";
@@ -10,6 +11,7 @@ import "package:magi_carre/shared/presentation/providers/index.dart"
         appThemeModeProvider,
         lightThemeProvider,
         darkThemeProvider;
+import "package:material_ui/material_ui.dart";
 
 import "core/configs/app_config.dart";
 import "core/configs/logger.dart";
@@ -34,7 +36,13 @@ class _MainAppState extends ConsumerState<MainApp> {
   // Les cas foreground/background sont gérés par _onNotificationTap dans main.dart.
   Future<void> _handleLaunchFromNotification() async {
     final plugin = ref.read(flutterLocalNotificationsPluginProvider);
-    final details = await plugin.getNotificationAppLaunchDetails();
+    NotificationAppLaunchDetails? details;
+    try {
+      details = await plugin.getNotificationAppLaunchDetails();
+    } on Object catch (e) {
+      Log.w("Lecture du lancement par notification impossible : $e");
+      return;
+    }
 
     if (details == null || !details.didNotificationLaunchApp) return;
 
@@ -74,8 +82,13 @@ class _MainAppState extends ConsumerState<MainApp> {
       themeMode: themeMode,
       routerConfig: router,
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      // localizationsDelegates: AppLocalizations.localizationsDelegates,
+      // supportedLocales: AppLocalizations.supportedLocales,
     );
   }
 }

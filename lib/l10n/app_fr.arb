@@ -836,6 +836,8 @@
   "@gameOptionsMoveHints": { "description": "Toggle pour afficher / masquer les coups légaux sur le plateau" },
   "gameOptionsLastAiMove": "Dernier coup de l'IA",
   "@gameOptionsLastAiMove": { "description": "Toggle pour afficher / masquer le surlignage du dernier coup de l'IA" },
+  "gameOptionsLastOpponentMove": "Dernier coup adverse",
+  "@gameOptionsLastOpponentMove": { "description": "Toggle pour afficher / masquer le surlignage du dernier coup de l'adversaire en ligne" },
 
   "@__sectionLocal2P": {
     "description": "━━━━ MODE 2 JOUEURS LOCAL ━━━━"
@@ -870,8 +872,14 @@
   "@homeGreetingSubtitle": { "description": "Sous-titre de la salutation sur l'écran d'accueil" },
   "homeGuestUsername": "Invité",
   "@homeGuestUsername": { "description": "Nom affiché quand l'utilisateur est en mode invité" },
-  "homeStatStreak": "Série",
-  "@homeStatStreak": { "description": "Label de la stat série de jours consécutifs" },
+  "homeStatGames": "Parties",
+  "@homeStatGames": { "description": "Label de la stat nombre de parties jouées" },
+  "timerCategoryBullet": "Bullet",
+  "@timerCategoryBullet": { "description": "Catégorie de cadence la plus rapide (≤ 2 min)" },
+  "timerCategoryBlitz": "Blitz",
+  "@timerCategoryBlitz": { "description": "Catégorie de cadence intermédiaire (3-5 min)" },
+  "timerCategoryRapid": "Rapide",
+  "@timerCategoryRapid": { "description": "Catégorie de cadence lente (10 min et plus)" },
   "homeStatRating": "ELO",
   "@homeStatRating": { "description": "Label de la stat ELO / classement" },
   "homeStatRank": "Rang",
@@ -956,6 +964,12 @@
   "onlineLobbyResumeSubtitleBlack": "Vous jouez les noirs",
   "@onlineLobbyResumeSubtitleBlack": { "description": "Sous-titre indiquant que le joueur est les noirs" },
 
+  "onlineLobbyUnavailableTitle": "Jeu en ligne indisponible",
+  "@onlineLobbyUnavailableTitle": { "description": "Titre affiché dans le lobby quand Supabase est inaccessible au démarrage" },
+  "onlineLobbyUnavailableMessage": "Le serveur est actuellement inaccessible. Les fonctionnalités en ligne seront disponibles une fois la connexion rétablie.",
+  "@onlineLobbyUnavailableMessage": { "description": "Texte affiché dans le lobby quand Supabase est inaccessible au démarrage" },
+
+
   "onlineInviteTitle": "Créer une invitation",
   "@onlineInviteTitle": { "description": "Titre de l'écran de création d'invitation" },
   "onlineInviteTimerTitle": "Cadence",
@@ -972,6 +986,16 @@
   "@onlineInviteCopyCta": { "description": "Bouton pour copier le code d'invitation" },
   "onlineInviteCopied": "Code copié !",
   "@onlineInviteCopied": { "description": "Confirmation affichée après la copie du code" },
+  "onlineInviteShareCta": "Partager le lien",
+  "@onlineInviteShareCta": { "description": "Bouton pour partager le lien d'invitation via une app externe (WhatsApp, SMS…)" },
+  "onlineInviteShareMessage": "Rejoins-moi sur MagiCarré ! Code : {code}\n{link}",
+  "@onlineInviteShareMessage": {
+    "description": "Message envoyé via le partage externe, contient le code et le lien d'invitation",
+    "placeholders": {
+      "code": { "type": "String", "example": "AB12CD" },
+      "link": { "type": "String", "example": "magicarre://lobby/join/AB12CD" }
+    }
+  },
   "onlineInviteWaiting": "En attente d'un adversaire…",
   "@onlineInviteWaiting": { "description": "Message affiché en attendant qu'un adversaire rejoigne l'invitation" },
 
@@ -991,5 +1015,14 @@
   "onlineGameResignConfirmMessage": "Vous perdrez cette partie.",
   "@onlineGameResignConfirmMessage": { "description": "Message de la confirmation d'abandon" },
   "onlineGameBackToLobbyCta": "Retour au lobby",
-  "@onlineGameBackToLobbyCta": { "description": "Bouton de retour au lobby après la fin d'une partie en ligne" }
+  "@onlineGameBackToLobbyCta": { "description": "Bouton de retour au lobby après la fin d'une partie en ligne" },
+
+  "onlineGameOverWinTitle": "Victoire !",
+  "@onlineGameOverWinTitle": { "description": "Titre de fin de partie en ligne — le joueur qui regarde a gagné" },
+  "onlineGameOverWinMessage": "Tu as gagné cette partie.",
+  "@onlineGameOverWinMessage": { "description": "Message de fin de partie en ligne — le joueur qui regarde a gagné" },
+  "onlineGameOverLossTitle": "Défaite",
+  "@onlineGameOverLossTitle": { "description": "Titre de fin de partie en ligne — le joueur qui regarde a perdu" },
+  "onlineGameOverLossMessage": "Tu as perdu cette partie.",
+  "@onlineGameOverLossMessage": { "description": "Message de fin de partie en ligne — le joueur qui regarde a perdu" }
 }

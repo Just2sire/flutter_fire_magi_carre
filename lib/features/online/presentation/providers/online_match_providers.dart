@@ -3,6 +3,7 @@ import "dart:async";
 import "package:carre_magic_logic/carre_magic_logic.dart";
 import "package:riverpod_annotation/riverpod_annotation.dart";
 
+import "../../../../core/configs/index.dart" show Log;
 import "../../../../shared/presentation/providers/supabase_provider.dart";
 import "../../../auth/domain/entities/auth_state.dart";
 import "../../../auth/presentation/providers/auth_providers.dart";
@@ -187,9 +188,10 @@ class OnlineMatchNotifier extends _$OnlineMatchNotifier {
     );
   }
 
-  /// Joue [move] localement (comme en mode local) puis soumet le nouvel
-  /// état — no-op si ce n'est pas mon tour ou que la partie n'est pas
-  /// active.
+  /// Joue [move] localement (comme en mode local) et l'affiche
+  /// immédiatement (optimistic UI) avant de le soumettre au serveur —
+  /// no-op si ce n'est pas mon tour ou que la partie n'est pas active. En
+  /// cas de rejet serveur, revient sur l'état confirmé.
   Future<void> playMove(Move move) async {
     final current = state.value;
     if (current == null || !current.isMyTurn) return;
@@ -197,28 +199,47 @@ class OnlineMatchNotifier extends _$OnlineMatchNotifier {
     if (before == null) return;
 
     final after = ApplyMove.call(before, move);
-    await ref
-        .read(submitMoveUseCaseProvider)
-        .call(
-          matchId: matchId,
-          newGameState: after,
-          nextPlayer: after.currentPlayer,
-          newStatus: after.status,
-        );
+    _applyOptimisticState(current, after);
+    await _submitMove(current, after);
   }
 
-  /// Résout une promotion en attente en choisissant [slot].
+  /// Résout une promotion en attente en choisissant [slot] — même
+  /// affichage optimiste que [playMove].
   Future<void> resolvePromotion(Position slot) async {
     final current = state.value;
     if (current == null) return;
     final before = current.match.gameState;
     if (before == null) return;
 
-    final result = ApplyPromotion.call(before, slot);
-    if (result is! Ok<GameState>) return;
-    final after = result.value;
+    final applied = ApplyPromotion.call(before, slot);
+    if (applied is! Ok<GameState>) return;
+    final after = applied.value;
 
-    await ref
+    _applyOptimisticState(current, after);
+    await _submitMove(current, after);
+  }
+
+  /// Affiche immédiatement [after] avant confirmation serveur — l'état
+  /// canonique (pendules, statut de partie) sera de toute façon écrasé par
+  /// la prochaine mise à jour Realtime.
+  void _applyOptimisticState(OnlineMatchState current, GameState after) {
+    state = AsyncData(
+      OnlineMatchState(
+        match: current.match.copyWith(
+          gameState: after,
+          currentPlayer: after.currentPlayer,
+        ),
+        myColor: current.myColor,
+        whiteTimeLeftMs: current.whiteTimeLeftMs,
+        blackTimeLeftMs: current.blackTimeLeftMs,
+      ),
+    );
+  }
+
+  /// Soumet [after] au serveur ; si la RPC le rejette, revient sur
+  /// [previous] (dernier état confirmé avant l'affichage optimiste).
+  Future<void> _submitMove(OnlineMatchState previous, GameState after) async {
+    final result = await ref
         .read(submitMoveUseCaseProvider)
         .call(
           matchId: matchId,
@@ -226,6 +247,13 @@ class OnlineMatchNotifier extends _$OnlineMatchNotifier {
           nextPlayer: after.currentPlayer,
           newStatus: after.status,
         );
+    result.fold((failure) {
+      Log.w(
+        "Coup rejeté par le serveur, retour à l'état confirmé : "
+        "${failure.message}",
+      );
+      state = AsyncData(previous);
+    }, (_) {});
   }
 
   /// Coups légaux pour le pion à [pos], calculés localement — pur, pas

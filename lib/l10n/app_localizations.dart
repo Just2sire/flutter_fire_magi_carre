@@ -1562,6 +1562,12 @@ abstract class AppLocalizations {
   /// **'Dernier coup de l\'IA'**
   String get gameOptionsLastAiMove;
 
+  /// Toggle pour afficher / masquer le surlignage du dernier coup de l'adversaire en ligne
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier coup adverse'**
+  String get gameOptionsLastOpponentMove;
+
   /// Libellé de la carte de mode multijoueur local
   ///
   /// In fr, this message translates to:
@@ -1622,11 +1628,29 @@ abstract class AppLocalizations {
   /// **'Invité'**
   String get homeGuestUsername;
 
-  /// Label de la stat série de jours consécutifs
+  /// Label de la stat nombre de parties jouées
   ///
   /// In fr, this message translates to:
-  /// **'Série'**
-  String get homeStatStreak;
+  /// **'Parties'**
+  String get homeStatGames;
+
+  /// Catégorie de cadence la plus rapide (≤ 2 min)
+  ///
+  /// In fr, this message translates to:
+  /// **'Bullet'**
+  String get timerCategoryBullet;
+
+  /// Catégorie de cadence intermédiaire (3-5 min)
+  ///
+  /// In fr, this message translates to:
+  /// **'Blitz'**
+  String get timerCategoryBlitz;
+
+  /// Catégorie de cadence lente (10 min et plus)
+  ///
+  /// In fr, this message translates to:
+  /// **'Rapide'**
+  String get timerCategoryRapid;
 
   /// Label de la stat ELO / classement
   ///
@@ -1856,6 +1880,18 @@ abstract class AppLocalizations {
   /// **'Vous jouez les noirs'**
   String get onlineLobbyResumeSubtitleBlack;
 
+  /// Titre affiché dans le lobby quand Supabase est inaccessible au démarrage
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeu en ligne indisponible'**
+  String get onlineLobbyUnavailableTitle;
+
+  /// Texte affiché dans le lobby quand Supabase est inaccessible au démarrage
+  ///
+  /// In fr, this message translates to:
+  /// **'Le serveur est actuellement inaccessible. Les fonctionnalités en ligne seront disponibles une fois la connexion rétablie.'**
+  String get onlineLobbyUnavailableMessage;
+
   /// Titre de l'écran de création d'invitation
   ///
   /// In fr, this message translates to:
@@ -1903,6 +1939,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Code copié !'**
   String get onlineInviteCopied;
+
+  /// Bouton pour partager le lien d'invitation via une app externe (WhatsApp, SMS…)
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager le lien'**
+  String get onlineInviteShareCta;
+
+  /// Message envoyé via le partage externe, contient le code et le lien d'invitation
+  ///
+  /// In fr, this message translates to:
+  /// **'Rejoins-moi sur MagiCarré ! Code : {code}\n{link}'**
+  String onlineInviteShareMessage(String code, String link);
 
   /// Message affiché en attendant qu'un adversaire rejoigne l'invitation
   ///
@@ -1957,6 +2005,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Retour au lobby'**
   String get onlineGameBackToLobbyCta;
+
+  /// Titre de fin de partie en ligne — le joueur qui regarde a gagné
+  ///
+  /// In fr, this message translates to:
+  /// **'Victoire !'**
+  String get onlineGameOverWinTitle;
+
+  /// Message de fin de partie en ligne — le joueur qui regarde a gagné
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as gagné cette partie.'**
+  String get onlineGameOverWinMessage;
+
+  /// Titre de fin de partie en ligne — le joueur qui regarde a perdu
+  ///
+  /// In fr, this message translates to:
+  /// **'Défaite'**
+  String get onlineGameOverLossTitle;
+
+  /// Message de fin de partie en ligne — le joueur qui regarde a perdu
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as perdu cette partie.'**
+  String get onlineGameOverLossMessage;
 }
 
 class _AppLocalizationsDelegate

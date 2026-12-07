@@ -1,11 +1,14 @@
 import "dart:async";
 
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:share_plus/share_plus.dart";
 
+import "../../../../core/extensions/failure_extensions.dart";
 import "../../../../core/extensions/index.dart"
     show BuildContextExtensions, NavigationExtensions;
+import "../../../../core/routing/app_routes.dart";
 import "../../../../core/theme/app_spacing.dart";
 import "../../../../shared/presentation/widgets/index.dart"
     show AppElevatedButton, AppScaffold, AppTopbar;
@@ -59,7 +62,7 @@ class _CreateInvitePageState extends ConsumerState<CreateInvitePage> {
       (failure) async {
         setState(() {
           _creating = false;
-          _error = failure.message;
+          _error = context.localizeFailure(failure);
         });
       },
       (code) async {
@@ -70,7 +73,7 @@ class _CreateInvitePageState extends ConsumerState<CreateInvitePage> {
         matchResult.fold(
           (failure) => setState(() {
             _creating = false;
-            _error = failure.message;
+            _error = context.localizeFailure(failure);
           }),
           (match) {
             setState(() {
@@ -104,24 +107,21 @@ class _CreateInvitePageState extends ConsumerState<CreateInvitePage> {
         children: [
           AppTopbar(title: l10n.onlineInviteTitle),
           Expanded(
-            child: Padding(
-              padding: AppSpacing.screenPaddingH,
-              child: _code != null
-                  ? _WaitingForOpponentView(code: _code!)
-                  : _ConfigForm(
-                      timerBase: _timerBase,
-                      timerIncrement: _timerIncrement,
-                      rated: _rated,
-                      isLoading: _creating,
-                      error: _error,
-                      onTimerChanged: (base, inc) => setState(() {
-                        _timerBase = base;
-                        _timerIncrement = inc;
-                      }),
-                      onRatedChanged: (v) => setState(() => _rated = v),
-                      onGenerate: _generate,
-                    ),
-            ),
+            child: _code != null
+                ? _WaitingForOpponentView(code: _code!)
+                : _ConfigForm(
+                    timerBase: _timerBase,
+                    timerIncrement: _timerIncrement,
+                    rated: _rated,
+                    isLoading: _creating,
+                    error: _error,
+                    onTimerChanged: (base, inc) => setState(() {
+                      _timerBase = base;
+                      _timerIncrement = inc;
+                    }),
+                    onRatedChanged: (v) => setState(() => _rated = v),
+                    onGenerate: _generate,
+                  ),
           ),
         ],
       ),
@@ -228,6 +228,18 @@ class _WaitingForOpponentView extends StatelessWidget {
     ).showSnackBar(SnackBar(content: Text(context.l10n.onlineInviteCopied)));
   }
 
+  Future<void> _share(BuildContext context) async {
+    final l10n = context.l10n;
+    await SharePlus.instance.share(
+      ShareParams(
+        text: l10n.onlineInviteShareMessage(
+          code,
+          AppRoutes.inviteDeepLink(code),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -257,8 +269,13 @@ class _WaitingForOpponentView extends StatelessWidget {
           ),
           AppSpacing.gapVLg,
           AppElevatedButton(
-            text: l10n.onlineInviteCopyCta,
+            text: l10n.onlineInviteShareCta,
+            onPressed: () => _share(context),
+          ),
+          AppSpacing.gapVSm,
+          TextButton(
             onPressed: () => _copy(context),
+            child: Text(l10n.onlineInviteCopyCta),
           ),
           AppSpacing.gapVXl,
           const CircularProgressIndicator(),

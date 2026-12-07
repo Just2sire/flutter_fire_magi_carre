@@ -1,3 +1,5 @@
+import "dart:async";
+import "dart:io";
 import "dart:typed_data";
 
 import "package:google_sign_in/google_sign_in.dart";
@@ -7,6 +9,7 @@ import "../../../../core/configs/logger.dart";
 import "../../../../shared/data/services/http_service/either.dart";
 import "../../../../shared/domain/failures/auth_failure.dart";
 import "../../../../shared/domain/failures/failure.dart";
+import "../../../../shared/domain/failures/network_failure.dart";
 import "../../../../shared/domain/failures/server_failure.dart";
 import "../../domain/entities/auth_event.dart";
 import "../../domain/entities/user_profile.dart";
@@ -45,12 +48,13 @@ class AuthRepositoryImpl implements AuthRepository {
         username: profile.username,
         onboardingCompleted: profile.onboardingCompleted,
       );
+      await _localDataSource.saveProfile(profile);
 
       return Right(profile);
     } on sb.AuthException catch (e) {
       return Left(InvalidCredentialsFailure(message: e.message));
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -70,12 +74,13 @@ class AuthRepositoryImpl implements AuthRepository {
         username: profile.username,
         onboardingCompleted: profile.onboardingCompleted,
       );
+      await _localDataSource.saveProfile(profile);
 
       return Right(profile);
     } on sb.AuthException catch (e) {
       return Left(InvalidCredentialsFailure(message: e.message));
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -83,11 +88,22 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, void>> logout() async {
     try {
       await _remoteDataSource.logout();
-      await _localDataSource.clearSession();
-      return const Right(null);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      // Même si le serveur est injoignable, on déconnecte localement.
+      Log.w("Déconnexion distante échouée ($e), déconnexion locale");
     }
+    await _localDataSource.clearSession();
+    return const Right(null);
+  }
+
+  Failure _failureFrom(Object error) {
+    final isNetworkError =
+        error is SocketException ||
+        error is TimeoutException ||
+        error is sb.AuthRetryableFetchException;
+    return isNetworkError
+        ? NetworkFailure(message: error.toString(), cause: error)
+        : ServerFailure(message: error.toString(), cause: error);
   }
 
   @override
@@ -110,7 +126,7 @@ class AuthRepositoryImpl implements AuthRepository {
       }
       return Left(InvalidCredentialsFailure(message: e.message));
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -132,10 +148,11 @@ class AuthRepositoryImpl implements AuthRepository {
         username: profile.username,
         onboardingCompleted: profile.onboardingCompleted,
       );
+      await _localDataSource.saveProfile(profile);
 
       return Right(profile);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -146,12 +163,30 @@ class AuthRepositoryImpl implements AuthRepository {
       if (userId == null) {
         return const Left(UserNotFoundFailure());
       }
-      final profile = await _remoteDataSource.fetchProfile(userId: userId);
-      return Right(profile);
+      try {
+        final profile = await _remoteDataSource
+            .fetchProfile(userId: userId)
+            .timeout(_profileFetchTimeout);
+        await _localDataSource.saveProfile(profile);
+        return Right(profile);
+      } on sb.AuthException {
+        rethrow;
+      } on Exception catch (e) {
+        // Hors-ligne / réseau instable : la session locale reste valide, on
+        // reprend le dernier profil connu plutôt que de déconnecter.
+        final cached = _localDataSource.getCachedProfile(userId);
+        if (cached != null) {
+          Log.w("Profil indisponible ($e), utilisation du cache local");
+          return Right(cached);
+        }
+        rethrow;
+      }
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
+
+  static const _profileFetchTimeout = Duration(seconds: 8);
 
   @override
   Future<Either<Failure, UserProfile>> completeOnboarding() async {
@@ -169,7 +204,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
       return Right(profile);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -179,7 +214,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _remoteDataSource.resetPassword(email);
       return const Right(null);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -189,7 +224,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _remoteDataSource.updatePassword(newPassword);
       return const Right(null);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -205,7 +240,7 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       return Right(profile);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -224,7 +259,7 @@ class AuthRepositoryImpl implements AuthRepository {
       if (e.code == "23505") return const Left(UsernameTakenFailure());
       return Left(ServerFailure(message: e.message));
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -240,7 +275,7 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       return Right(profile);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -266,7 +301,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } on sb.StorageException catch (e) {
       return Left(ServerFailure(message: e.message));
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -279,7 +314,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _remoteDataSource.addFriend(userId: userId, friendId: friendId);
       return const Right(null);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 
@@ -292,7 +327,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _remoteDataSource.removeFriend(userId: userId, friendId: friendId);
       return const Right(null);
     } on Exception catch (e) {
-      return Left(ServerFailure(message: e.toString()));
+      return Left(_failureFrom(e));
     }
   }
 

@@ -1,6 +1,7 @@
 import "package:carre_magic_logic/carre_magic_logic.dart";
-import "package:flutter/material.dart";
+import "package:flutter/services.dart" show HapticFeedback;
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/constants/app_icons.dart";
 import "../../../../core/extensions/index.dart"
@@ -8,8 +9,9 @@ import "../../../../core/extensions/index.dart"
 import "../../../../core/theme/app_colors.dart";
 import "../../../../core/theme/app_spacing.dart";
 import "../../../../shared/presentation/widgets/index.dart"
-    show AppElevatedButton, AppScaffold, AppTopbar;
-import "../../../game/presentation/widgets/index.dart" show ClassicGameBoard;
+    show AppElevatedButton, AppScaffold, AppToggleRow, AppTopbar, OfflineBanner;
+import "../../../game/presentation/widgets/index.dart"
+    show ClassicGameBoard, MoveNotationBar;
 import "../../domain/entities/online_match.dart";
 import "../providers/online_match_providers.dart";
 
@@ -27,6 +29,9 @@ class OnlineGamePage extends ConsumerStatefulWidget {
 class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
   Position? _selectedPosition;
   bool _gameOverShown = false;
+  bool _showMoveHints = true;
+  bool _showLastOpponentMove = true;
+  Move? _lastOpponentMove;
 
   @override
   Widget build(BuildContext context) {
@@ -34,13 +39,30 @@ class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
     final asyncState = ref.watch(onlineMatchProvider(widget.matchId));
 
     ref.listen(onlineMatchProvider(widget.matchId), (previous, next) {
-      final match = next.value?.match;
+      final onlineState = next.value;
+      final match = onlineState?.match;
+
+      // Détecte un coup adverse fraîchement synchronisé (l'historique
+      // s'allonge alors que ce n'était pas mon tour) pour le surligner et
+      // avertir par une légère vibration — mes propres coups sont déjà
+      // visibles immédiatement via l'affichage optimiste.
+      final prevMatch = previous?.value?.match;
+      final prevHistoryLength = prevMatch?.gameState?.moveHistory.length ?? 0;
+      final nextHistory = match?.gameState?.moveHistory ?? const [];
+      if (prevMatch != null &&
+          onlineState != null &&
+          nextHistory.length > prevHistoryLength &&
+          prevMatch.currentPlayer != onlineState.myColor) {
+        _lastOpponentMove = nextHistory.last;
+        HapticFeedback.mediumImpact();
+      }
+
       if (match != null &&
           match.status == MatchStatus.finished &&
           !_gameOverShown) {
         _gameOverShown = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showGameOverSheet(match);
+          if (mounted) _showGameOverSheet(match, onlineState!.myColor);
         });
       }
     });
@@ -48,7 +70,17 @@ class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
     return AppScaffold(
       body: Column(
         children: [
-          AppTopbar(title: l10n.gameTitle),
+          AppTopbar(
+            title: l10n.gameTitle,
+            actions: [
+              IconButton(
+                icon: const Icon(AppIcons.settings),
+                tooltip: l10n.gameActionOptions,
+                onPressed: _openOptionsSheet,
+              ),
+            ],
+          ),
+          const OfflineBanner(),
           Expanded(
             child: asyncState.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -64,6 +96,22 @@ class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
     );
   }
 
+  Future<void> _openOptionsSheet() async {
+    final options = await showModalBottomSheet<_OnlineGameOptions>(
+      context: context,
+      builder: (_) => _OnlineGameOptionsSheet(
+        initialShowMoveHints: _showMoveHints,
+        initialShowLastOpponentMove: _showLastOpponentMove,
+      ),
+    );
+    if (options != null && mounted) {
+      setState(() {
+        _showMoveHints = options.showMoveHints;
+        _showLastOpponentMove = options.showLastOpponentMove;
+      });
+    }
+  }
+
   Widget _buildGame(BuildContext context, OnlineMatchState onlineState) {
     final l10n = context.l10n;
     final match = onlineState.match;
@@ -74,7 +122,7 @@ class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final legalMoves = _selectedPosition != null
+    final legalMoves = _showMoveHints && _selectedPosition != null
         ? notifier.validMovesFor(_selectedPosition!)
         : const <Move>[];
 
@@ -109,9 +157,18 @@ class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
             selectedPosition: _selectedPosition,
             legalMoves: legalMoves,
             promotionSlots: promotionSlots,
+            lastMove: _showLastOpponentMove ? _lastOpponentMove : null,
             onCellTap: (pos) => _onCellTap(pos, onlineState),
             showLabels: !shouldFlip,
           ),
+        ),
+        AppSpacing.gapVSm,
+        MoveNotationBar(
+          lastMove: gameState.moveHistory.isEmpty
+              ? null
+              : gameState.moveHistory.last,
+          halfMoveCount: gameState.moveHistory.length,
+          boardSize: gameState.board.size,
         ),
         AppSpacing.gapVSm,
         _PlayerBanner(
@@ -165,7 +222,10 @@ class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
       }
       if (move != null) {
         notifier.playMove(move);
-        setState(() => _selectedPosition = null);
+        setState(() {
+          _selectedPosition = null;
+          _lastOpponentMove = null;
+        });
         return;
       }
     }
@@ -192,7 +252,10 @@ class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
     if (accepted == true) await notifier.resign();
   }
 
-  Future<void> _showGameOverSheet(OnlineMatch match) async {
+  Future<void> _showGameOverSheet(
+    OnlineMatch match,
+    PlayerColor? myColor,
+  ) async {
     if (!mounted) return;
     final result = await showModalBottomSheet<void>(
       context: context,
@@ -201,7 +264,8 @@ class _OnlineGamePageState extends ConsumerState<OnlineGamePage> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       barrierColor: Colors.black54,
-      builder: (_) => _OnlineGameOverSheet(result: match.result),
+      builder: (_) =>
+          _OnlineGameOverSheet(result: match.result, myColor: myColor),
     );
     if (!mounted) return;
     context.goLobby();
@@ -318,36 +382,144 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
+// ─── Game options ─────────────────────────────────────────────────────────
+
+/// Valeurs retournées par [_OnlineGameOptionsSheet].
+class _OnlineGameOptions {
+  const _OnlineGameOptions({
+    required this.showMoveHints,
+    required this.showLastOpponentMove,
+  });
+
+  final bool showMoveHints;
+  final bool showLastOpponentMove;
+}
+
+/// Feuille modale d'options d'affichage d'une partie en ligne — coups
+/// possibles et surlignage du dernier coup adverse.
+class _OnlineGameOptionsSheet extends StatefulWidget {
+  const _OnlineGameOptionsSheet({
+    required this.initialShowMoveHints,
+    required this.initialShowLastOpponentMove,
+  });
+
+  final bool initialShowMoveHints;
+  final bool initialShowLastOpponentMove;
+
+  @override
+  State<_OnlineGameOptionsSheet> createState() =>
+      _OnlineGameOptionsSheetState();
+}
+
+class _OnlineGameOptionsSheetState extends State<_OnlineGameOptionsSheet> {
+  late bool _showMoveHints;
+  late bool _showLastOpponentMove;
+
+  @override
+  void initState() {
+    super.initState();
+    _showMoveHints = widget.initialShowMoveHints;
+    _showLastOpponentMove = widget.initialShowLastOpponentMove;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = context.colorScheme;
+    final tt = context.textTheme;
+
+    return Padding(
+      padding: AppSpacing.bottomSheetPadding,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.gameOptionsVisualSection,
+            style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          AppSpacing.gapVLg,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: cs.surfaceContainer,
+              borderRadius: AppSpacing.roundedXl,
+              border: Border.all(color: cs.outlineVariant),
+            ),
+            child: Column(
+              children: [
+                AppToggleRow(
+                  label: l10n.gameOptionsMoveHints,
+                  value: _showMoveHints,
+                  onChanged: (v) => setState(() => _showMoveHints = v),
+                ),
+                Divider(height: 1, color: cs.outlineVariant),
+                AppToggleRow(
+                  label: l10n.gameOptionsLastOpponentMove,
+                  value: _showLastOpponentMove,
+                  onChanged: (v) => setState(() => _showLastOpponentMove = v),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.gapVLg,
+          AppElevatedButton(
+            text: l10n.gameDifficultyApply,
+            onPressed: () => Navigator.pop(
+              context,
+              _OnlineGameOptions(
+                showMoveHints: _showMoveHints,
+                showLastOpponentMove: _showLastOpponentMove,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ─── Game-over sheet ────────────────────────────────────────────────────
 
 class _OnlineGameOverSheet extends StatelessWidget {
-  const _OnlineGameOverSheet({required this.result});
+  const _OnlineGameOverSheet({required this.result, required this.myColor});
 
   final MatchResult? result;
+
+  /// Couleur du joueur qui regarde cet écran — nécessaire pour afficher un
+  /// message personnalisé ("Tu as gagné"/"Tu as perdu") plutôt que le
+  /// résultat absolu, identique pour les deux joueurs.
+  final PlayerColor? myColor;
+
+  bool get _isDraw => result == null || result == MatchResult.draw;
+
+  bool get _didIWin =>
+      myColor != null &&
+      ((result == MatchResult.whiteWins && myColor == PlayerColor.white) ||
+          (result == MatchResult.blackWins && myColor == PlayerColor.black));
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final tt = context.textTheme;
 
-    final (icon, gradient, title, message) = switch (result) {
-      MatchResult.whiteWins => (
-        AppIcons.trophy,
-        const [Color(0xFFD97706), Color(0xFFF59E0B)],
-        l10n.gameOverWhiteWinsTitle,
-        l10n.gameOverWhiteWinsMessage,
-      ),
-      MatchResult.blackWins => (
-        AppIcons.trophy,
-        const [Color(0xFF4338CA), Color(0xFF7C3AED)],
-        l10n.gameOverBlackWinsTitle,
-        l10n.gameOverBlackWinsMessage,
-      ),
-      _ => (
+    final (icon, gradient, title, message) = switch (true) {
+      _ when _isDraw => (
         AppIcons.equal,
         [AppColors.primary, const Color(0xFF065F46)],
         l10n.gameOverDrawTitle,
         l10n.gameOverDrawMessage,
+      ),
+      _ when _didIWin => (
+        AppIcons.trophy,
+        const [Color(0xFFD97706), Color(0xFFF59E0B)],
+        l10n.onlineGameOverWinTitle,
+        l10n.onlineGameOverWinMessage,
+      ),
+      _ => (
+        AppIcons.trophy,
+        const [Color(0xFF4338CA), Color(0xFF7C3AED)],
+        l10n.onlineGameOverLossTitle,
+        l10n.onlineGameOverLossMessage,
       ),
     };
 

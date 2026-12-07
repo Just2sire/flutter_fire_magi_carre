@@ -1,6 +1,6 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:magi_carre/shared/presentation/widgets/buttons/app_outlined_button.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/constants/app_assets.dart";
 import "../../../../core/constants/app_icons.dart";
