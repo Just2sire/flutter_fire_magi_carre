@@ -1,12 +1,14 @@
-import "package:flutter/material.dart";
+import "package:cached_network_image/cached_network_image.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/constants/app_icons.dart";
 import "../../../../core/extensions/build_context_extensions.dart";
 import "../../../../core/theme/app_spacing.dart";
 
 /// Avatar circulaire — affiche l'image distante si présente, sinon une
-/// icône de repli. Mise en cache mémoire standard de Flutter (`Image.network`)
-/// pour la durée de session, pas de cache disque entre sessions.
+/// icône de repli. L'image est mise en cache sur disque
+/// (`CachedNetworkImage`) : elle reste visible hors-ligne après un premier
+/// chargement.
 class AppAvatar extends StatelessWidget {
   const AppAvatar({
     required this.avatarUrl,
@@ -32,15 +34,14 @@ class AppAvatar extends StatelessWidget {
       backgroundColor: cs.surfaceContainerHighest,
       child: url != null && url.isNotEmpty
           ? ClipOval(
-              child: Image.network(
-                url,
+              child: CachedNetworkImage(
+                imageUrl: url,
                 width: diameter,
                 height: diameter,
                 fit: BoxFit.cover,
-                loadingBuilder: (_, child, progress) => progress == null
-                    ? child
-                    : _Fallback(radius: radius, color: cs.onSurfaceVariant),
-                errorBuilder: (_, _, _) =>
+                placeholder: (_, _) =>
+                    _Fallback(radius: radius, color: cs.onSurfaceVariant),
+                errorWidget: (_, _, _) =>
                     _Fallback(radius: radius, color: cs.onSurfaceVariant),
               ),
             )

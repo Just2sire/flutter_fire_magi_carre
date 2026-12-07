@@ -1,5 +1,5 @@
-import "package:flutter/material.dart";
 import "package:go_router/go_router.dart";
+import "package:material_ui/material_ui.dart";
 
 import "app_routes.dart";
 
@@ -27,7 +27,7 @@ import "app_routes.dart";
 ///
 /// ```dart
 /// GoRoute(
-///   path: AppRoutes.game,
+///   path: AppRoutes.gameLocal,
 ///   redirect: (context, state) => runGuards(context, state, [
 ///     AuthGuard(isAuthenticated: ref.read(authProvider).isAuthenticated),
 ///   ]),

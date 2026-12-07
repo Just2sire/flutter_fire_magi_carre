@@ -1,6 +1,6 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_router/go_router.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../features/auth/domain/entities/auth_state.dart";
 import "../../features/auth/presentation/pages/index.dart";
@@ -14,6 +14,7 @@ import "../../features/profile/presentation/pages/index.dart";
 import "../../features/settings/presentation/pages/index.dart";
 import "../../features/welcome/presentation/pages/index.dart";
 import "../../shared/presentation/pages/app_shell.dart";
+import "../../shared/presentation/providers/supabase_provider.dart";
 import "../configs/env.dart";
 import "../constants/app_icons.dart";
 import "../theme/index.dart" show AppSpacing, AppColors;
@@ -36,6 +37,10 @@ GoRouter buildRouter(Ref ref) {
 
   ref
     ..listen<AuthState>(authProvider, (_, _) => refreshNotifier.notify())
+    ..listen<bool>(
+        supabaseAvailableProvider,
+        (_, _) => refreshNotifier.notify(),
+      )
     ..onDispose(refreshNotifier.dispose);
 
   return GoRouter(
@@ -47,6 +52,17 @@ GoRouter buildRouter(Ref ref) {
     redirect: (context, state) {
       final authState = ref.read(authProvider);
       final location = state.matchedLocation;
+
+      // Routes qui requièrent Supabase — redirige vers /lobby (offline notice)
+      // quand le backend est inaccessible au boot.
+      final supabaseAvailable = ref.read(supabaseAvailableProvider);
+      if (!supabaseAvailable) {
+        final isOnlineExclusiveRoute =
+            location.startsWith(AppRoutes.lobbyCreate) ||
+            location.startsWith("/lobby/join") ||
+            location.startsWith("/game/online");
+        if (isOnlineExclusiveRoute) return AppRoutes.lobby;
+      }
 
       final isAuthRoute = location.startsWith("/auth");
       final isBootstrapRoute =
@@ -180,32 +196,6 @@ GoRouter buildRouter(Ref ref) {
         ),
       ),
 
-      // ─── Partie — plein écran hors-shell ──────
-      GoRoute(
-        path: AppRoutes.game,
-        parentNavigatorKey: AppNavigatorKey.instance,
-        pageBuilder: (context, state) => AppTransitions.slide(
-          context: context,
-          state: state,
-          begin: const Offset(0.0, 1.0), // monte depuis le bas
-          child: _Placeholder(
-            title: "Partie ${state.pathParameters['gameId']}",
-          ),
-        ),
-        routes: [
-          GoRoute(
-            path: "result",
-            pageBuilder: (context, state) => AppTransitions.fadeScale(
-              context: context,
-              state: state,
-              child: _Placeholder(
-                title: "Résultat ${state.pathParameters['gameId']}",
-              ),
-            ),
-          ),
-        ],
-      ),
-
       // ─── Règles du jeu — hors-shell ──────────
       GoRoute(
         path: AppRoutes.learn,
@@ -215,18 +205,6 @@ GoRouter buildRouter(Ref ref) {
           state: state,
           child: const RulesPage(),
         ),
-        routes: [
-          GoRoute(
-            path: ":chapterId",
-            pageBuilder: (context, state) => AppTransitions.pushedScreen(
-              context: context,
-              state: state,
-              child: _Placeholder(
-                title: "Chapitre ${state.pathParameters['chapterId']}",
-              ),
-            ),
-          ),
-        ],
       ),
 
       // ─── Paramètres — hors-shell ──────────────
@@ -346,17 +324,6 @@ GoRouter buildRouter(Ref ref) {
                           child: const ProfileHistoryPage(),
                         ),
                   ),
-                  GoRoute(
-                    path: "friends/:userId",
-                    pageBuilder: (context, state) =>
-                        AppTransitions.pushedScreen(
-                          context: context,
-                          state: state,
-                          child: _Placeholder(
-                            title: "Joueur ${state.pathParameters['userId']}",
-                          ),
-                        ),
-                  ),
                 ],
               ),
             ],
@@ -368,31 +335,6 @@ GoRouter buildRouter(Ref ref) {
 }
 
 // ─── Widgets utilitaires ───────────────────────────────────────────────────
-
-/// Écran temporaire affiché en attendant l'implémentation réelle de la page.
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title), elevation: 0),
-      body: Center(
-        child: Padding(
-          padding: AppSpacing.screenPaddingH,
-          child: Text(
-            "$title — bientôt.",
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondary),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Écran d'erreur affiché quand GoRouter ne trouve pas de route correspondante.
 class _RouterErrorPage extends StatelessWidget {

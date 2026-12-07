@@ -1,9 +1,11 @@
-import "package:flutter/material.dart";
+﻿import "dart:async";
+
 import "package:flutter_dotenv/flutter_dotenv.dart";
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_timezone/flutter_timezone.dart";
 import "package:go_router/go_router.dart" show GoRouterHelper;
+import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:supabase_flutter/supabase_flutter.dart";
 import "package:timezone/data/latest_all.dart" as tz;
@@ -12,13 +14,16 @@ import "package:timezone/timezone.dart" as tz;
 import "app.dart";
 import "core/configs/index.dart";
 import "core/routing/app_navigator_key.dart";
+import "core/routing/deep_link_service.dart";
 import "shared/data/services/local_cache_service.dart";
 import "shared/data/services/notification_service.dart";
+import "shared/data/services/timeout_http_client.dart";
 import "shared/presentation/providers/index.dart"
     show
         sharedPreferencesProvider,
         flutterLocalNotificationsPluginProvider,
-        localCacheServiceProvider;
+        localCacheServiceProvider,
+        supabaseAvailableProvider;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +42,10 @@ void main() async {
 
   Log.i("Starting application in ${Env.current.name} mode...");
 
+  await _startApp();
+}
+
+Future<void> _startApp() async {
   try {
     await _bootstrap();
   } on Object catch (e, st) {
@@ -46,7 +55,7 @@ void main() async {
     // appareil). On préfère toujours afficher QUELQUE CHOSE, même une
     // erreur brute, plutôt que ne jamais appeler runApp().
     Log.e("Échec critique au démarrage", error: e, stackTrace: st);
-    runApp(_BootstrapErrorApp(error: e));
+    runApp(_BootstrapErrorApp(error: e, onRetry: _startApp));
   }
 }
 
@@ -95,16 +104,22 @@ Future<void> _bootstrap() async {
     Log.w("Échec init notifications, fonctionnalité désactivée : $e");
   }
 
-  // Supabase — ici en revanche, l'app entière en dépend (auth, données) :
-  // une erreur pendant Supabase.initialize doit rester fatale et remonter
-  // au catch de main() plutôt que d'être avalée silencieusement.
-  await Supabase.initialize(
-    url: AppConfig.supabaseUrl,
-    publishableKey: AppConfig.supabaseAnonKey,
-  );
-  Log.i(
-    "Supabase initialisé : ${Supabase.instance.client.auth.currentSession}",
-  );
+  // Supabase — un échec réseau au démarrage (projet en pause, hors-ligne)
+  // passe en mode dégradé plutôt que de bloquer l’app sur _BootstrapErrorApp.
+  var supabaseAvailable = false;
+  try {
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.supabaseAnonKey,
+      httpClient: TimeoutHttpClient(),
+    );
+    supabaseAvailable = true;
+    Log.i(
+      "Supabase initialisé : ${Supabase.instance.client.auth.currentSession}",
+    );
+  } on Object catch (e) {
+    Log.w("Supabase indisponible au démarrage, mode dégradé : $e");
+  }
 
   runApp(
     ProviderScope(
@@ -114,18 +129,26 @@ Future<void> _bootstrap() async {
           notificationPlugin ?? FlutterLocalNotificationsPlugin(),
         ),
         localCacheServiceProvider.overrideWithValue(localCacheService),
+        supabaseAvailableProvider.overrideWithValue(supabaseAvailable),
       ],
       child: const MainApp(),
     ),
   );
+
+  // Attend le premier frame pour que AppNavigatorKey ait un état monté
+  // avant de router un éventuel lien de lancement à froid.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_deepLinkService.init());
+  });
 }
 
 /// Écran de secours affiché si l'initialisation plante avant runApp() —
 /// toujours préférable à un écran noir/blanc figé sans aucun retour.
 class _BootstrapErrorApp extends StatelessWidget {
-  const _BootstrapErrorApp({required this.error});
+  const _BootstrapErrorApp({required this.error, required this.onRetry});
 
   final Object error;
+  final Future<void> Function() onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -152,6 +175,11 @@ class _BootstrapErrorApp extends StatelessWidget {
                   style: const TextStyle(color: Colors.white70, fontSize: 13),
                   textAlign: TextAlign.center,
                 ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => unawaited(onRetry()),
+                  child: const Text("Réessayer"),
+                ),
               ],
             ),
           ),
@@ -159,6 +187,15 @@ class _BootstrapErrorApp extends StatelessWidget {
       ),
     );
   }
+}
+
+final _deepLinkService = DeepLinkService(onJoinLink: _onJoinDeepLink);
+
+// Lien `magicarre://lobby/join/<code>` — lancement à froid ou app déjà
+// ouverte, gère les deux via AppNavigatorKey (pas de BuildContext ici).
+void _onJoinDeepLink(String location) {
+  Log.i("Lien d'invitation reçu, navigation vers $location");
+  AppNavigatorKey.instance.currentState?.context.go(location);
 }
 
 // Tap depuis premier plan ou arrière-plan (app vivante)

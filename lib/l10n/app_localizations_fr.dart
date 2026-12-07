@@ -816,6 +816,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get gameOptionsLastAiMove => 'Dernier coup de l\'IA';
 
   @override
+  String get gameOptionsLastOpponentMove => 'Dernier coup adverse';
+
+  @override
   String get gameLobbyModeLocal2p => '2 Joueurs';
 
   @override
@@ -851,7 +854,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get homeGuestUsername => 'Invité';
 
   @override
-  String get homeStatStreak => 'Série';
+  String get homeStatGames => 'Parties';
+
+  @override
+  String get timerCategoryBullet => 'Bullet';
+
+  @override
+  String get timerCategoryBlitz => 'Blitz';
+
+  @override
+  String get timerCategoryRapid => 'Rapide';
 
   @override
   String get homeStatRating => 'ELO';
@@ -973,6 +985,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get onlineLobbyResumeSubtitleBlack => 'Vous jouez les noirs';
 
   @override
+  String get onlineLobbyUnavailableTitle => 'Jeu en ligne indisponible';
+
+  @override
+  String get onlineLobbyUnavailableMessage =>
+      'Le serveur est actuellement inaccessible. Les fonctionnalités en ligne seront disponibles une fois la connexion rétablie.';
+
+  @override
   String get onlineInviteTitle => 'Créer une invitation';
 
   @override
@@ -995,6 +1014,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onlineInviteCopied => 'Code copié !';
+
+  @override
+  String get onlineInviteShareCta => 'Partager le lien';
+
+  @override
+  String onlineInviteShareMessage(String code, String link) {
+    return 'Rejoins-moi sur MagiCarré ! Code : $code\n$link';
+  }
 
   @override
   String get onlineInviteWaiting => 'En attente d\'un adversaire…';
@@ -1022,4 +1049,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onlineGameBackToLobbyCta => 'Retour au lobby';
+
+  @override
+  String get onlineGameOverWinTitle => 'Victoire !';
+
+  @override
+  String get onlineGameOverWinMessage => 'Tu as gagné cette partie.';
+
+  @override
+  String get onlineGameOverLossTitle => 'Défaite';
+
+  @override
+  String get onlineGameOverLossMessage => 'Tu as perdu cette partie.';
 }

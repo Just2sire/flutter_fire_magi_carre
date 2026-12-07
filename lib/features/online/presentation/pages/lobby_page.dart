@@ -1,18 +1,20 @@
 import "package:carre_magic_logic/carre_magic_logic.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/constants/app_icons.dart";
 import "../../../../core/extensions/index.dart"
     show BuildContextExtensions, NavigationExtensions;
 import "../../../../core/theme/app_spacing.dart";
+import "../../../../shared/presentation/providers/supabase_provider.dart";
 import "../../../../shared/presentation/widgets/index.dart"
     show
         AppElevatedButton,
         AppOutlinedButton,
         AppScaffold,
         AppTopbar,
-        AppTextFormField;
+        AppTextFormField,
+        OfflineBanner;
 import "../../../../shared/presentation/widgets/others/index.dart"
     show AppGroupedCard, AppSectionLabel, AppTileRow;
 import "../../../auth/domain/entities/auth_state.dart";
@@ -48,6 +50,48 @@ class _LobbyPageState extends ConsumerState<LobbyPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
+    final supabaseAvailable = ref.watch(supabaseAvailableProvider);
+    if (!supabaseAvailable) {
+      return AppScaffold(
+        body: Column(
+          children: [
+            AppTopbar(title: l10n.onlineLobbyTitle),
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: AppSpacing.insetLg,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        AppIcons.globe,
+                        size: 48,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                      AppSpacing.gapVLg,
+                      Text(
+                        l10n.onlineLobbyUnavailableTitle,
+                        style: context.textTheme.titleMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                      AppSpacing.gapVSm,
+                      Text(
+                        l10n.onlineLobbyUnavailableMessage,
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     ref.listen(matchmakingQueueProvider, (previous, next) {
       if (next.status == MatchmakingStatus.matched && next.matchId != null) {
         context.goGameOnline(next.matchId!);
@@ -60,7 +104,37 @@ class _LobbyPageState extends ConsumerState<LobbyPage> {
         body: Column(
           children: [
             AppTopbar(title: l10n.onlineLobbyTitle),
-            const Expanded(child: Center(child: CircularProgressIndicator())),
+            const OfflineBanner(),
+            Expanded(
+              child: authState is AuthLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : Center(
+                      child: Padding(
+                        padding: AppSpacing.insetLg,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l10n.authGateTitle,
+                              style: context.textTheme.titleMedium,
+                              textAlign: TextAlign.center,
+                            ),
+                            AppSpacing.gapVSm,
+                            Text(
+                              l10n.authGateSubtitle,
+                              style: context.textTheme.bodyMedium,
+                              textAlign: TextAlign.center,
+                            ),
+                            AppSpacing.gapVLg,
+                            AppElevatedButton(
+                              text: l10n.authGateLoginWithEmail,
+                              onPressed: context.goAuthLogin,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
           ],
         ),
       );
@@ -72,6 +146,7 @@ class _LobbyPageState extends ConsumerState<LobbyPage> {
       body: Column(
         children: [
           AppTopbar(title: l10n.onlineLobbyTitle),
+          const OfflineBanner(),
           Expanded(
             child: matchmaking.status == MatchmakingStatus.searching
                 ? _SearchingView(

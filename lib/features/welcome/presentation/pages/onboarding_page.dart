@@ -1,6 +1,6 @@
-import "package:flutter/material.dart";
 import "package:flutter/services.dart" show SystemUiOverlayStyle;
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/configs/index.dart" show Log;
 import "../../../../core/constants/app_assets.dart";

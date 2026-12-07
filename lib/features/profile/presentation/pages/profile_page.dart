@@ -1,5 +1,5 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/constants/app_icons.dart";
 import "../../../../core/extensions/index.dart"
@@ -9,7 +9,7 @@ import "../../../../core/theme/app_spacing.dart";
 import "../../../../shared/presentation/providers/index.dart"
     show appThemeModeProvider;
 import "../../../../shared/presentation/widgets/index.dart"
-    show AppScaffold, AppTopbar, AppElevatedButton;
+    show AppScaffold, AppTopbar, AppElevatedButton, OfflineBanner;
 import "../../../../shared/presentation/widgets/others/index.dart"
     show AppSectionLabel, AppGroupedCard, AppTileRow, AppAvatar;
 import "../../../auth/domain/entities/auth_state.dart";
@@ -69,6 +69,7 @@ class ProfilePage extends ConsumerWidget {
       body: Column(
         children: [
           AppTopbar(title: l10n.profileTitle, showLeading: false),
+          const OfflineBanner(),
           AppSpacing.gapVSm,
           Container(
             padding: AppSpacing.insetLg,

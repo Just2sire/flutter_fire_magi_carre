@@ -32,7 +32,13 @@ dependencies:
   shared_preferences: ^2.5.5
   supabase_flutter: ^2.17.2
   timezone: ^0.11.1
+  share_plus: ^13.3.0
+  app_links: ^7.2.1
+  http: ^1.6.0
+  cached_network_image: ^4.0.0
 
+  material_ui: any
+  cupertino_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -17,6 +17,10 @@ migrate_working_dir/
 *.ipr
 *.iws
 .idea/
+# Docs
+/docs/
+docs/
+.env
 .claude
 
 # The .vscode folder contains launch configuration and tasks you configure in
@@ -48,13 +52,8 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-.env
-
 # Per-environment dart-define config — contains real secrets (Supabase keys,
 # OAuth client IDs). Only the .example templates are committed.
 config/dev.json
 config/prod.json
 config/staging.json
-
-/docs
-docs

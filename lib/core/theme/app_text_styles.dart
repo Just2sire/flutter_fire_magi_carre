@@ -1,4 +1,4 @@
-import "package:flutter/material.dart" show TextTheme, FontWeight, TextStyle;
+import "package:material_ui/material_ui.dart" show TextTheme, FontWeight, TextStyle;
 
 import "app_colors.dart";
 

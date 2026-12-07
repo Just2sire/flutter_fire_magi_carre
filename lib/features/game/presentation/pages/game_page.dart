@@ -1,10 +1,10 @@
 import "dart:async";
 
 import "package:carre_magic_logic/carre_magic_logic.dart";
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_router/go_router.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../../../../core/constants/app_icons.dart";
 import "../../../../core/extensions/index.dart"
@@ -12,7 +12,7 @@ import "../../../../core/extensions/index.dart"
 import "../../../../core/theme/app_colors.dart";
 import "../../../../core/theme/app_spacing.dart";
 import "../../../../shared/presentation/widgets/index.dart"
-    show AppElevatedButton, AppScaffold, AppTopbar;
+    show AppElevatedButton, AppScaffold, AppToggleRow, AppTopbar;
 import "../../../auth/domain/entities/auth_state.dart";
 import "../../../auth/presentation/providers/auth_providers.dart";
 import "../providers/board_theme_provider.dart";
@@ -202,7 +202,7 @@ class _GamePageState extends ConsumerState<GamePage> {
             ),
           ),
           AppSpacing.gapVSm,
-          _MoveNotationBar(
+          MoveNotationBar(
             lastMove: _lastMove,
             halfMoveCount: _halfMoveCount,
             boardSize: gameState.board.size,
@@ -466,16 +466,22 @@ class _GamePageState extends ConsumerState<GamePage> {
           GameStatus.blackWins => "loss",
           _ => "draw",
         };
-        await ref
-            .read(recordGameResultUseCaseProvider)
-            .call(
-              playerId: authState.profile.id,
-              opponentType: "ai",
-              result: resultStr,
-              boardSize: gameState.board.size,
-              moveCount: gameState.moveHistory.length,
-              aiDifficulty: _aiDifficulty(),
-            );
+        // Non bloquant : hors-ligne ou réseau qui pend, la feuille de fin de
+        // partie doit s'afficher immédiatement.
+        unawaited(
+          ref
+              .read(recordGameResultUseCaseProvider)
+              .call(
+                playerId: authState.profile.id,
+                opponentType: "ai",
+                result: resultStr,
+                boardSize: gameState.board.size,
+                moveCount: gameState.moveHistory.length,
+                aiDifficulty: _aiDifficulty(),
+              )
+              .timeout(const Duration(seconds: 10))
+              .then<void>((_) {}, onError: (Object _) {}),
+        );
       }
     }
 
@@ -499,53 +505,6 @@ class _GamePageState extends ConsumerState<GamePage> {
     } else {
       context.popScreen();
     }
-  }
-}
-
-// ─── Move notation bar ───────────────────────────────────────────────────────
-
-/// Displays algebraic notation of the last played move (e.g. "2. c3 — d4").
-/// Collapses to nothing when [lastMove] is null.
-class _MoveNotationBar extends StatelessWidget {
-  const _MoveNotationBar({
-    required this.lastMove,
-    required this.halfMoveCount,
-    required this.boardSize,
-  });
-
-  final Move? lastMove;
-  final int halfMoveCount;
-  final int boardSize;
-
-  String _notation() {
-    if (lastMove == null) return "";
-    final move = lastMove!;
-    final num = ((halfMoveCount - 1) ~/ 2) + 1;
-    final fromFile = String.fromCharCode(97 + move.from.col);
-    final fromRank = "${boardSize - move.from.row}";
-    final toFile = String.fromCharCode(97 + move.to.col);
-    final toRank = "${boardSize - move.to.row}";
-    return "$num. $fromFile$fromRank — $toFile$toRank";
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: lastMove == null ? 0.0 : 1.0,
-      duration: AppSpacing.durationFast,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Text(
-          _notation(),
-          style: context.textTheme.bodySmall?.copyWith(
-            color: AppColors.paleMint54,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ),
-    );
   }
 }
 
@@ -1039,13 +998,13 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
             ),
             child: Column(
               children: [
-                _ToggleRow(
+                AppToggleRow(
                   label: l10n.gameOptionsMoveHints,
                   value: _showMoveHints,
                   onChanged: (v) => setState(() => _showMoveHints = v),
                 ),
                 Divider(height: 1, color: cs.outlineVariant),
-                _ToggleRow(
+                AppToggleRow(
                   label: l10n.gameOptionsLastAiMove,
                   value: _showLastAiMove,
                   onChanged: (v) => setState(() => _showLastAiMove = v),
@@ -1065,36 +1024,6 @@ class _GameOptionsSheetState extends State<_GameOptionsSheet> {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Ligne toggle — libellé à gauche, Switch à droite.
-class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final tt = context.textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: tt.bodyMedium)),
-          Switch(value: value, onChanged: onChanged),
         ],
       ),
     );

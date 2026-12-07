@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 
 /// GlobalKey permettant la navigation sans BuildContext depuis des callbacks
 /// hors du widget tree (tap sur notification, background handler).

@@ -1,4 +1,4 @@
-import "dart:typed_data";
+﻿import "dart:typed_data";
 
 import "package:riverpod_annotation/riverpod_annotation.dart";
 
@@ -125,6 +125,19 @@ WatchAuthStateUseCase watchAuthStateUseCase(Ref ref) =>
 class AuthNotifier extends _$AuthNotifier {
   @override
   AuthState build() {
+    final supabaseAvailable = ref.watch(supabaseAvailableProvider);
+
+    if (!supabaseAvailable) {
+      // Supabase indisponible au boot — on se rabat sur le cache local.
+      final localDs = ref.read(authLocalDataSourceProvider);
+      if (!localDs.hasSession()) return const AuthUnauthenticated();
+      final userId = localDs.getUserId();
+      if (userId == null) return const AuthUnauthenticated();
+      final cached = localDs.getCachedProfile(userId);
+      if (cached == null) return const AuthUnauthenticated();
+      return AuthAuthenticated(cached);
+    }
+
     // Abonnement au stream Supabase pour détecter les callbacks OAuth.
     final subscription = ref
         .read(watchAuthStateUseCaseProvider)
@@ -277,3 +290,4 @@ class AuthNotifier extends _$AuthNotifier {
     return result;
   }
 }
+
